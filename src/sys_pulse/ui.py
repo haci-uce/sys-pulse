@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 import tkinter as tk
+from pathlib import Path
 from typing import Callable
 
 from sys_pulse.collectors import (
@@ -153,10 +154,12 @@ class SysPulseApp:
     """Main desktop application window with single-loop 2s refresh and clean exit."""
 
     def __init__(self) -> None:
-        self.root = tk.Tk(className="SysPulse")
+        self.root = tk.Tk(className="Syspulse")
         self.root.title("SysPulse — Ubuntu Sistem Monitörü")
         self.root.configure(bg=BG_WINDOW)
         self.root.minsize(920, 680)
+        self._icon_image: tk.PhotoImage | None = None
+        self._apply_window_icon()
         self._center_window(1080, 770)
 
         self._monitor = SystemMonitor()
@@ -172,6 +175,23 @@ class SysPulseApp:
 
         self._build_layout()
         self._tick()
+
+    def _apply_window_icon(self) -> None:
+        candidates = (
+            Path("/usr/share/icons/Yaru/256x256/apps/utilities-system-monitor.png"),
+            Path("/usr/share/icons/Yaru/48x48@2x/apps/utilities-system-monitor.png"),
+            Path("/usr/share/icons/Yaru/48x48/apps/utilities-system-monitor.png"),
+            Path("/usr/share/icons/hicolor/256x256/apps/utilities-system-monitor.png"),
+            Path("/usr/share/icons/hicolor/48x48/apps/utilities-system-monitor.png"),
+        )
+        for icon_path in candidates:
+            if icon_path.is_file():
+                try:
+                    self._icon_image = tk.PhotoImage(file=str(icon_path))
+                    self.root.iconphoto(True, self._icon_image)
+                    return
+                except tk.TclError:
+                    continue
 
     def _center_window(self, width: int, height: int) -> None:
         sw = self.root.winfo_screenwidth()
