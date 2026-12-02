@@ -55,6 +55,16 @@ def _temp_color(temp_c: float | None) -> str:
     return ACCENT_GREEN
 
 
+def _nvme_temp_color(temp_c: float | None) -> str:
+    if temp_c is None:
+        return FG_SECONDARY
+    if temp_c >= 68:
+        return ACCENT_RED
+    if temp_c >= 55:
+        return ACCENT_AMBER
+    return ACCENT_GREEN
+
+
 def _battery_color(percent: float | None) -> str:
     if percent is None:
         return FG_SECONDARY
@@ -485,6 +495,28 @@ class SysPulseApp:
         self._bat_rem_lbl = self._make_kv_chip(chips, "Kalan Süre / Durum", "—")
         self._bat_rem_lbl.pack(side="left", fill="x", expand=True, padx=(5, 0))
 
+        # Single-line Battery Health & Active Power Profile row
+        bat_meta = tk.Frame(card.body, bg=BG_CHIP, padx=10, pady=5)
+        bat_meta.pack(fill="x", pady=(8, 0))
+
+        self._bat_health_lbl = tk.Label(
+            bat_meta,
+            text="Pil Sağlığı: —",
+            bg=BG_CHIP,
+            fg=FG_SECONDARY,
+            font=(FONT_MONO, 9, "bold"),
+        )
+        self._bat_health_lbl.pack(side="left")
+
+        self._bat_profile_lbl = tk.Label(
+            bat_meta,
+            text="Güç Profili: —",
+            bg=BG_CHIP,
+            fg=ACCENT_BLUE,
+            font=(FONT_MONO, 9, "bold"),
+        )
+        self._bat_profile_lbl.pack(side="right")
+
     # ------------------------------------------------------------------
     # Card 5: Disk & Network
     # ------------------------------------------------------------------
@@ -512,11 +544,30 @@ class SysPulseApp:
         self._disk_val_lbl.pack(side="right")
 
         self._disk_bar = ProgressBar(card.body, height=8, fill_color=ACCENT_ORANGE)
-        self._disk_bar.pack(fill="x", pady=(0, 10))
+        self._disk_bar.pack(fill="x", pady=(0, 8))
+
+        # Single-line NVMe SSD Temperature row
+        nvme_box = tk.Frame(card.body, bg=BG_CHIP, padx=10, pady=5)
+        nvme_box.pack(fill="x", pady=(0, 6))
+        tk.Label(
+            nvme_box,
+            text="NVMe SSD Sıcaklığı",
+            bg=BG_CHIP,
+            fg=FG_PRIMARY,
+            font=(FONT_FAMILY, 9, "bold"),
+        ).pack(side="left")
+        self._nvme_temp_lbl = tk.Label(
+            nvme_box,
+            text="— °C",
+            bg=BG_CHIP,
+            fg=FG_SECONDARY,
+            font=(FONT_MONO, 9, "bold"),
+        )
+        self._nvme_temp_lbl.pack(side="right")
 
         # Google Drive Mount
-        gd_box = tk.Frame(card.body, bg=BG_CHIP, padx=10, pady=6)
-        gd_box.pack(fill="x", pady=(0, 10))
+        gd_box = tk.Frame(card.body, bg=BG_CHIP, padx=10, pady=5)
+        gd_box.pack(fill="x", pady=(0, 8))
         tk.Label(
             gd_box,
             text="Google Drive (~/GoogleDrive)",
@@ -787,6 +838,25 @@ class SysPulseApp:
         self._bat_watt_lbl.value_label.configure(text=watt_text)  # type: ignore[attr-defined]
         self._bat_rem_lbl.value_label.configure(text=bat.remaining_text)  # type: ignore[attr-defined]
 
+        if bat.health_percent is not None:
+            h_color = _battery_color(bat.health_percent)
+            self._bat_health_lbl.configure(
+                text=f"Pil Sağlığı: %{bat.health_percent:.1f}", fg=h_color
+            )
+        else:
+            self._bat_health_lbl.configure(text="Pil Sağlığı: —", fg=FG_SECONDARY)
+
+        profile_low = bat.power_profile.lower()
+        if "saver" in profile_low:
+            p_color = ACCENT_GREEN
+        elif "performance" in profile_low:
+            p_color = ACCENT_ORANGE
+        else:
+            p_color = ACCENT_BLUE
+        self._bat_profile_lbl.configure(
+            text=f"Güç Profili: {bat.power_profile}", fg=p_color
+        )
+
         # Disk & Network
         dn = snap.disk_net
         self._disk_val_lbl.configure(
@@ -796,6 +866,14 @@ class SysPulseApp:
             dn.root_percent,
             fill_color=_usage_color(dn.root_percent) if dn.root_percent >= 65 else ACCENT_ORANGE,
         )
+
+        if dn.nvme_temp_c is not None:
+            self._nvme_temp_lbl.configure(
+                text=f"{dn.nvme_temp_c:.1f} °C",
+                fg=_nvme_temp_color(dn.nvme_temp_c),
+            )
+        else:
+            self._nvme_temp_lbl.configure(text="—", fg=FG_SECONDARY)
 
         if dn.gdrive_mounted:
             self._gdrive_lbl.configure(text=f"● Bağlı  [{dn.gdrive_detail}]", fg=ACCENT_GREEN)

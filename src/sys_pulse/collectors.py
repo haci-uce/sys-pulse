@@ -56,6 +56,8 @@ class BatteryInfo:
     ac_connected: bool | None
     power_watts: float | None
     remaining_text: str
+    health_percent: float | None
+    power_profile: str
 
 
 @dataclass
@@ -63,6 +65,7 @@ class DiskNetInfo:
     root_used_gb: float
     root_total_gb: float
     root_percent: float
+    nvme_temp_c: float | None
     gdrive_mounted: bool
     gdrive_detail: str
     net_interface: str
@@ -205,6 +208,41 @@ def _query_prime_select() -> str:
     return "Bilinmiyor"
 
 
+def _query_power_profile() -> str:
+    try:
+        proc = subprocess.run(
+            ["powerprofilesctl", "get"],
+            capture_output=True,
+            text=True,
+            timeout=1.0,
+            check=False,
+        )
+        out = proc.stdout.strip()
+        if proc.returncode == 0 and out:
+            return out
+    except (FileNotFoundError, subprocess.SubprocessError, OSError):
+        pass
+
+    acpi_profile = _read_text(Path("/sys/firmware/acpi/platform_profile"))
+    if acpi_profile:
+        return acpi_profile
+    return "Bilinmiyor"
+
+
+def _find_nvme_temp_file() -> Path | None:
+    """Locate NVMe composite temperature sysfs sensor under hwmon."""
+    hwmon_root = Path("/sys/class/hwmon")
+    if not hwmon_root.is_dir():
+        return None
+    for entry in sorted(hwmon_root.glob("hwmon*")):
+        name = (_read_text(entry / "name") or "").lower()
+        if "nvme" in name:
+            temp_file = entry / "temp1_input"
+            if temp_file.is_file():
+                return temp_file
+    return None
+
+
 def _find_package_thermal_zone() -> tuple[Path | None, str]:
     """Select the best thermal zone for CPU package temperature."""
     thermal_root = Path("/sys/class/thermal")
@@ -287,6 +325,7 @@ class SystemMonitor:
         self._os_name = _get_os_name()
         self._kernel = platform.release()
         self._thermal_zone, self._thermal_source = _find_package_thermal_zone()
+        self._nvme_temp_file = _find_nvme_temp_file()
         self._nvidia_dir, self._nvidia_model = _find_nvidia_pci_device()
         self._battery_dir = _find_system_battery()
         self._gdrive_path = os.path.realpath(os.path.expanduser("~/GoogleDrive"))
@@ -382,6 +421,7 @@ class SystemMonitor:
 
     def _collect_battery(self) -> BatteryInfo:
         ac_connected = _is_ac_connected()
+        power_profile = _query_power_profile()
         if self._battery_dir is None:
             return BatteryInfo(
                 present=False,
@@ -390,10 +430,24 @@ class SystemMonitor:
                 ac_connected=ac_connected,
                 power_watts=None,
                 remaining_text="Masaüstü / AC Güç",
+                health_percent=None,
+                power_profile=power_profile,
             )
 
         capacity = _read_int(self._battery_dir / "capacity")
         status = _read_text(self._battery_dir / "status") or "Unknown"
+
+        # Battery health: prefer energy_full / energy_full_design, fallback to charge_full / charge_full_design
+        health_percent: float | None = None
+        energy_full = _read_int(self._battery_dir / "energy_full")
+        energy_design = _read_int(self._battery_dir / "energy_full_design")
+        if energy_full is not None and energy_design and energy_design > 0:
+            health_percent = min(100.0, (energy_full / energy_design) * 100.0)
+        else:
+            charge_full = _read_int(self._battery_dir / "charge_full")
+            charge_design = _read_int(self._battery_dir / "charge_full_design")
+            if charge_full is not None and charge_design and charge_design > 0:
+                health_percent = min(100.0, (charge_full / charge_design) * 100.0)
 
         # Power in Watts: prefer power_now (µW), fallback to current_now (µA) * voltage_now (µV)
         power_watts: float | None = None
@@ -419,6 +473,8 @@ class SystemMonitor:
             ac_connected=ac_connected,
             power_watts=power_watts,
             remaining_text=remaining_text,
+            health_percent=health_percent,
+            power_profile=power_profile,
         )
 
     def _compute_battery_remaining(
@@ -485,6 +541,12 @@ class SystemMonitor:
         gb = 1024**3
         disk = psutil.disk_usage("/")
 
+        nvme_temp_c: float | None = None
+        if self._nvme_temp_file is not None:
+            raw_nvme = _read_int(self._nvme_temp_file)
+            if raw_nvme is not None:
+                nvme_temp_c = raw_nvme / 1000.0
+
         gdrive_mounted, gdrive_detail = self._check_gdrive_mount()
 
         # Find active network interface & IPv4
@@ -535,6 +597,7 @@ class SystemMonitor:
             root_used_gb=disk.used / gb,
             root_total_gb=disk.total / gb,
             root_percent=disk.percent,
+            nvme_temp_c=nvme_temp_c,
             gdrive_mounted=gdrive_mounted,
             gdrive_detail=gdrive_detail,
             net_interface=active_iface or "Bağlantı yok",
