@@ -157,10 +157,10 @@ class SysPulseApp:
         self.root = tk.Tk(className="Syspulse")
         self.root.title("SysPulse — Ubuntu Sistem Monitörü")
         self.root.configure(bg=BG_WINDOW)
-        self.root.minsize(920, 680)
+        self.root.minsize(920, 720)
         self._icon_image: tk.PhotoImage | None = None
         self._apply_window_icon()
-        self._center_window(1080, 770)
+        self._center_window(1080, 820)
 
         self._monitor = SystemMonitor()
         self._after_id: str | None = None
@@ -262,6 +262,37 @@ class SysPulseApp:
             font=(FONT_FAMILY, 9, "bold"),
         )
         refresh_btn.pack(side="left")
+
+        # Device & Hardware Identity Strip
+        id_bar = tk.Frame(
+            self.root,
+            bg=BG_CARD,
+            highlightbackground=BORDER_CARD,
+            highlightthickness=1,
+            padx=14,
+            pady=6,
+        )
+        id_bar.pack(fill="x", padx=16, pady=(0, 10))
+
+        self._device_info_lbl = tk.Label(
+            id_bar,
+            text="Cihaz: —  •  Model: —",
+            bg=BG_CARD,
+            fg=FG_PRIMARY,
+            font=(FONT_MONO, 9),
+            anchor="w",
+        )
+        self._device_info_lbl.pack(side="left")
+
+        self._firmware_lbl = tk.Label(
+            id_bar,
+            text="Firmware: —",
+            bg=BG_CARD,
+            fg=FG_SECONDARY,
+            font=(FONT_MONO, 9),
+            anchor="e",
+        )
+        self._firmware_lbl.pack(side="right")
 
         # Main 2-column Grid
         grid = tk.Frame(self.root, bg=BG_WINDOW)
@@ -473,6 +504,25 @@ class SysPulseApp:
         self._gpu_pci_lbl = self._make_kv_chip(info_grid, "PCI Adresi", "—")
         self._gpu_pci_lbl.pack(side="left", fill="x", expand=True, padx=(6, 0))
 
+        igpu_row = tk.Frame(card.body, bg=BG_CHIP, padx=9, pady=5)
+        igpu_row.pack(fill="x", pady=(8, 0))
+        tk.Label(
+            igpu_row,
+            text="Dahili GPU",
+            bg=BG_CHIP,
+            fg=FG_MUTED,
+            font=(FONT_FAMILY, 8),
+        ).pack(side="left")
+        self._igpu_model_lbl = tk.Label(
+            igpu_row,
+            text="—",
+            bg=BG_CHIP,
+            fg=FG_PRIMARY,
+            font=(FONT_MONO, 9, "bold"),
+            anchor="e",
+        )
+        self._igpu_model_lbl.pack(side="right")
+
         tk.Label(
             card.body,
             text="Durum sysfs runtime_status üzerinden okunur (nvidia-smi çağrılmaz, GPU uyanmaz).",
@@ -566,19 +616,20 @@ class SysPulseApp:
         self._disk_bar = ProgressBar(card.body, height=8, fill_color=ACCENT_ORANGE)
         self._disk_bar.pack(fill="x", pady=(0, 8))
 
-        # Single-line NVMe SSD Temperature row
+        # Single-line Physical Disk Capacity & NVMe SSD Temperature row
         nvme_box = tk.Frame(card.body, bg=BG_CHIP, padx=10, pady=5)
         nvme_box.pack(fill="x", pady=(0, 6))
-        tk.Label(
+        self._disk_cap_lbl = tk.Label(
             nvme_box,
-            text="NVMe SSD Sıcaklığı",
+            text="Disk Kapasitesi: —",
             bg=BG_CHIP,
             fg=FG_PRIMARY,
             font=(FONT_FAMILY, 9, "bold"),
-        ).pack(side="left")
+        )
+        self._disk_cap_lbl.pack(side="left")
         self._nvme_temp_lbl = tk.Label(
             nvme_box,
-            text="— °C",
+            text="NVMe: — °C",
             bg=BG_CHIP,
             fg=FG_SECONDARY,
             font=(FONT_MONO, 9, "bold"),
@@ -646,34 +697,45 @@ class SysPulseApp:
         self._btn_cpu.pack(side="left")
         self._update_sort_buttons()
 
-        # OS / Kernel / Uptime line
+        # OS / Architecture / GNOME / Windowing / Kernel / Uptime box
+        sys_meta_box = tk.Frame(card.body, bg=BG_CHIP, padx=8, pady=5)
+        sys_meta_box.pack(fill="x", pady=(0, 8))
+
         self._sys_meta_lbl = tk.Label(
-            card.body,
-            text="Ubuntu • Kernel • Uptime",
+            sys_meta_box,
+            text="Ubuntu • 64-bit • GNOME • Wayland",
             bg=BG_CHIP,
             fg=FG_PRIMARY,
+            font=(FONT_MONO, 8, "bold"),
+            anchor="w",
+        )
+        self._sys_meta_lbl.pack(fill="x")
+
+        self._sys_kernel_lbl = tk.Label(
+            sys_meta_box,
+            text="Kernel • Açık",
+            bg=BG_CHIP,
+            fg=FG_SECONDARY,
             font=(FONT_MONO, 8),
             anchor="w",
-            padx=8,
-            pady=5,
         )
-        self._sys_meta_lbl.pack(fill="x", pady=(0, 8))
+        self._sys_kernel_lbl.pack(fill="x", pady=(2, 0))
 
         # Process Table Header
-        tbl_hdr = tk.Frame(card.body, bg=BG_CARD)
+        tbl_hdr = tk.Frame(card.body, bg=BG_CARD, padx=4)
         tbl_hdr.pack(fill="x", pady=(0, 3))
         tk.Label(
             tbl_hdr, text="PID", width=7, anchor="w", bg=BG_CARD, fg=FG_MUTED, font=(FONT_MONO, 8, "bold")
         ).pack(side="left")
         tk.Label(
-            tbl_hdr, text="İŞLEM", anchor="w", bg=BG_CARD, fg=FG_MUTED, font=(FONT_MONO, 8, "bold")
-        ).pack(side="left", fill="x", expand=True)
-        tk.Label(
             tbl_hdr, text="CPU %", width=7, anchor="e", bg=BG_CARD, fg=FG_MUTED, font=(FONT_MONO, 8, "bold")
         ).pack(side="right")
         tk.Label(
-            tbl_hdr, text="RAM", width=11, anchor="e", bg=BG_CARD, fg=FG_MUTED, font=(FONT_MONO, 8, "bold")
+            tbl_hdr, text="RAM", width=17, anchor="e", bg=BG_CARD, fg=FG_MUTED, font=(FONT_MONO, 8, "bold")
         ).pack(side="right", padx=(0, 6))
+        tk.Label(
+            tbl_hdr, text="İŞLEM", anchor="w", bg=BG_CARD, fg=FG_MUTED, font=(FONT_MONO, 8, "bold")
+        ).pack(side="left", fill="x", expand=True)
 
         self._proc_rows: list[tuple[tk.Label, tk.Label, tk.Label, tk.Label]] = []
         for idx in range(5):
@@ -683,12 +745,12 @@ class SysPulseApp:
 
             pid_l = tk.Label(row, text="—", width=7, anchor="w", bg=row_bg, fg=FG_MUTED, font=(FONT_MONO, 9))
             pid_l.pack(side="left")
-            name_l = tk.Label(row, text="—", anchor="w", bg=row_bg, fg=FG_PRIMARY, font=(FONT_FAMILY, 9))
-            name_l.pack(side="left", fill="x", expand=True)
             cpu_l = tk.Label(row, text="—", width=7, anchor="e", bg=row_bg, fg=ACCENT_BLUE, font=(FONT_MONO, 9))
             cpu_l.pack(side="right")
-            ram_l = tk.Label(row, text="—", width=11, anchor="e", bg=row_bg, fg=ACCENT_VIOLET, font=(FONT_MONO, 9))
+            ram_l = tk.Label(row, text="—", width=17, anchor="e", bg=row_bg, fg=ACCENT_VIOLET, font=(FONT_MONO, 9))
             ram_l.pack(side="right", padx=(0, 6))
+            name_l = tk.Label(row, text="—", anchor="w", bg=row_bg, fg=FG_PRIMARY, font=(FONT_FAMILY, 9))
+            name_l.pack(side="left", fill="x", expand=True)
             self._proc_rows.append((pid_l, name_l, ram_l, cpu_l))
 
     # ------------------------------------------------------------------
@@ -835,6 +897,7 @@ class SysPulseApp:
 
         self._gpu_prime_lbl.value_label.configure(text=gpu.prime_mode)  # type: ignore[attr-defined]
         self._gpu_pci_lbl.value_label.configure(text=gpu.pci_address or "—")  # type: ignore[attr-defined]
+        self._igpu_model_lbl.configure(text=gpu.integrated_model)
 
         # Battery
         bat = snap.battery
@@ -887,13 +950,18 @@ class SysPulseApp:
             fill_color=_usage_color(dn.root_percent) if dn.root_percent >= 65 else ACCENT_ORANGE,
         )
 
+        if dn.physical_total_gb is not None:
+            self._disk_cap_lbl.configure(text=f"Disk Kapasitesi: {dn.physical_total_gb:.1f} GB")
+        else:
+            self._disk_cap_lbl.configure(text="Disk Kapasitesi: —")
+
         if dn.nvme_temp_c is not None:
             self._nvme_temp_lbl.configure(
-                text=f"{dn.nvme_temp_c:.1f} °C",
+                text=f"NVMe: {dn.nvme_temp_c:.1f} °C",
                 fg=_nvme_temp_color(dn.nvme_temp_c),
             )
         else:
-            self._nvme_temp_lbl.configure(text="—", fg=FG_SECONDARY)
+            self._nvme_temp_lbl.configure(text="NVMe: —", fg=FG_SECONDARY)
 
         if dn.gdrive_mounted:
             self._gdrive_lbl.configure(text=f"● Bağlı  [{dn.gdrive_detail}]", fg=ACCENT_GREEN)
@@ -908,8 +976,15 @@ class SysPulseApp:
 
         # System Summary
         s = snap.summary
+        self._device_info_lbl.configure(
+            text=f"Cihaz: {s.device_name}  •  Model: {s.hardware_model}"
+        )
+        self._firmware_lbl.configure(text=f"Firmware: {s.firmware_version}")
         self._sys_meta_lbl.configure(
-            text=f"{s.os_name}  •  Kernel {s.kernel}  •  Açık: {s.uptime_text}"
+            text=f"{s.os_name} ({s.os_type})  •  {s.gnome_version}  •  {s.windowing_system}"
+        )
+        self._sys_kernel_lbl.configure(
+            text=f"Kernel {s.kernel}  •  Açık: {s.uptime_text}"
         )
         self._render_processes(snap)
 

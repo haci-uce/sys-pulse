@@ -46,6 +46,7 @@ class GpuInfo:
     pci_address: str | None
     runtime_status: str  # e.g. "suspended", "active", "unknown"
     prime_mode: str
+    integrated_model: str
 
 
 @dataclass
@@ -65,6 +66,7 @@ class DiskNetInfo:
     root_used_gb: float
     root_total_gb: float
     root_percent: float
+    physical_total_gb: float | None
     nvme_temp_c: float | None
     gdrive_mounted: bool
     gdrive_detail: str
@@ -86,7 +88,13 @@ class ProcessInfo:
 
 @dataclass
 class SystemSummary:
+    device_name: str
+    hardware_model: str
+    firmware_version: str
     os_name: str
+    os_type: str
+    gnome_version: str
+    windowing_system: str
     kernel: str
     uptime_text: str
     top_by_ram: list[ProcessInfo] = field(default_factory=list)
@@ -142,6 +150,96 @@ def _get_os_name() -> str:
     return f"{platform.system()} {platform.release()}"
 
 
+def _get_device_name() -> str:
+    try:
+        name = socket.gethostname().strip()
+        if name:
+            return name
+    except OSError:
+        pass
+    return platform.node() or "Bilinmiyor"
+
+
+def _get_hardware_model() -> str:
+    dmi = Path("/sys/devices/virtual/dmi/id")
+    vendor = _read_text(dmi / "sys_vendor") or ""
+    product = _read_text(dmi / "product_name") or ""
+    if vendor and product:
+        if product.lower().startswith(vendor.lower()):
+            return product
+        return f"{vendor} {product}"
+    return product or vendor or "Bilinmiyor"
+
+
+def _get_firmware_version() -> str:
+    return _read_text(Path("/sys/devices/virtual/dmi/id/bios_version")) or "Bilinmiyor"
+
+
+def _get_os_type() -> str:
+    bits = platform.architecture()[0]
+    if bits == "64bit":
+        return "64-bit"
+    if bits == "32bit":
+        return "32-bit"
+    return platform.machine() or "Bilinmiyor"
+
+
+def _get_gnome_version() -> str:
+    try:
+        proc = subprocess.run(
+            ["gnome-shell", "--version"],
+            capture_output=True,
+            text=True,
+            timeout=1.5,
+            check=False,
+        )
+        out = proc.stdout.strip()
+        if proc.returncode == 0 and out:
+            if out.lower().startswith("gnome shell "):
+                return f"GNOME {out[12:].strip()}"
+            return out
+    except (FileNotFoundError, subprocess.SubprocessError, OSError):
+        pass
+    desktop = os.environ.get("XDG_CURRENT_DESKTOP", "").strip()
+    return desktop or "Bilinmiyor"
+
+
+def _get_windowing_system() -> str:
+    session = os.environ.get("XDG_SESSION_TYPE", "").strip().lower()
+    if session == "wayland":
+        return "Wayland"
+    if session == "x11":
+        return "X11"
+    if session:
+        return session.capitalize()
+    if os.environ.get("WAYLAND_DISPLAY"):
+        return "Wayland"
+    if os.environ.get("DISPLAY"):
+        return "X11"
+    return "Bilinmiyor"
+
+
+def _get_total_disk_capacity_gb() -> float | None:
+    """Sum physical non-removable disk capacities in decimal GB from sysfs."""
+    block_root = Path("/sys/block")
+    if not block_root.is_dir():
+        return None
+    skip_prefixes = ("loop", "ram", "dm-", "zram", "sr")
+    total_bytes = 0
+    for dev in sorted(block_root.iterdir()):
+        if dev.name.startswith(skip_prefixes):
+            continue
+        removable = _read_int(dev / "removable")
+        if removable == 1:
+            continue
+        sectors = _read_int(dev / "size")
+        if sectors and sectors > 0:
+            total_bytes += sectors * 512
+    if total_bytes <= 0:
+        return None
+    return total_bytes / 1_000_000_000.0
+
+
 def _lookup_pci_device_name(vendor_hex: str, device_hex: str) -> str | None:
     """Resolve PCI device name from local pci.ids without touching PCI config space."""
     vendor_id = vendor_hex.lower().removeprefix("0x")
@@ -189,6 +287,35 @@ def _find_nvidia_pci_device() -> tuple[Path | None, str]:
             return dev_dir, model
 
     return None, "Harici NVIDIA GPU yok"
+
+
+def _find_integrated_gpu() -> str:
+    """Locate integrated/non-NVIDIA GPU in sysfs without waking discrete GPUs."""
+    pci_root = Path("/sys/bus/pci/devices")
+    if not pci_root.is_dir():
+        return "Bulunamadı"
+
+    vendor_names = {
+        "0x8086": "Intel",
+        "0x1002": "AMD",
+        "0x1022": "AMD",
+    }
+    for dev_dir in sorted(pci_root.iterdir()):
+        vendor = (_read_text(dev_dir / "vendor") or "").lower()
+        dev_class = (_read_text(dev_dir / "class") or "").lower()
+        if not vendor or not dev_class:
+            continue
+        if vendor != "0x10de" and dev_class.startswith("0x03"):
+            device_id = _read_text(dev_dir / "device") or ""
+            resolved = _lookup_pci_device_name(vendor, device_id)
+            prefix = vendor_names.get(vendor, "")
+            if resolved:
+                if prefix and not resolved.lower().startswith(prefix.lower()):
+                    return f"{prefix} {resolved}"
+                return resolved
+            return f"{prefix or vendor} GPU ({device_id})"
+
+    return "Bulunamadı"
 
 
 def _query_prime_select() -> str:
@@ -322,11 +449,19 @@ class SystemMonitor:
 
     def __init__(self) -> None:
         self._cpu_model = _get_cpu_model()
+        self._device_name = _get_device_name()
+        self._hardware_model = _get_hardware_model()
+        self._firmware_version = _get_firmware_version()
         self._os_name = _get_os_name()
+        self._os_type = _get_os_type()
+        self._gnome_version = _get_gnome_version()
+        self._windowing_system = _get_windowing_system()
         self._kernel = platform.release()
+        self._physical_disk_gb = _get_total_disk_capacity_gb()
         self._thermal_zone, self._thermal_source = _find_package_thermal_zone()
         self._nvme_temp_file = _find_nvme_temp_file()
         self._nvidia_dir, self._nvidia_model = _find_nvidia_pci_device()
+        self._integrated_gpu_model = _find_integrated_gpu()
         self._battery_dir = _find_system_battery()
         self._gdrive_path = os.path.realpath(os.path.expanduser("~/GoogleDrive"))
         self._prime_mode = _query_prime_select()
@@ -408,6 +543,7 @@ class SystemMonitor:
                 pci_address=None,
                 runtime_status="unknown",
                 prime_mode=self._prime_mode,
+                integrated_model=self._integrated_gpu_model,
             )
 
         status = _read_text(self._nvidia_dir / "power" / "runtime_status") or "unknown"
@@ -417,6 +553,7 @@ class SystemMonitor:
             pci_address=self._nvidia_dir.name,
             runtime_status=status,
             prime_mode=self._prime_mode,
+            integrated_model=self._integrated_gpu_model,
         )
 
     def _collect_battery(self) -> BatteryInfo:
@@ -597,6 +734,7 @@ class SystemMonitor:
             root_used_gb=disk.used / gb,
             root_total_gb=disk.total / gb,
             root_percent=disk.percent,
+            physical_total_gb=self._physical_disk_gb,
             nvme_temp_c=nvme_temp_c,
             gdrive_mounted=gdrive_mounted,
             gdrive_detail=gdrive_detail,
@@ -638,7 +776,13 @@ class SystemMonitor:
         top_by_cpu = sorted(procs, key=lambda p: p.cpu_percent, reverse=True)[:5]
 
         return SystemSummary(
+            device_name=self._device_name,
+            hardware_model=self._hardware_model,
+            firmware_version=self._firmware_version,
             os_name=self._os_name,
+            os_type=self._os_type,
+            gnome_version=self._gnome_version,
+            windowing_system=self._windowing_system,
             kernel=self._kernel,
             uptime_text=format_duration(uptime_secs),
             top_by_ram=top_by_ram,
