@@ -7,17 +7,25 @@ import sys
 
 
 def main() -> None:
-    from sys_pulse.ui import SysPulseApp
+    import gi
 
-    app = SysPulseApp()
+    gi.require_version("Gtk", "4.0")
+    gi.require_version("Adw", "1")
+    from gi.repository import GLib  # noqa: E402
 
-    def _handle_signal(_signum: int, _frame: object) -> None:
-        app.shutdown()
+    from sys_pulse.ui import SysPulseApplication
 
-    signal.signal(signal.SIGINT, _handle_signal)
-    signal.signal(signal.SIGTERM, _handle_signal)
+    app = SysPulseApplication()
 
+    def _quit_cleanly() -> bool:
+        app.quit()
+        return False
+
+    GLib.unix_signal_add(GLib.PRIORITY_HIGH, signal.SIGINT, _quit_cleanly)
+    GLib.unix_signal_add(GLib.PRIORITY_HIGH, signal.SIGTERM, _quit_cleanly)
+
+    exit_code = 0
     try:
-        app.run()
+        exit_code = app.run(sys.argv)
     finally:
-        sys.exit(0)
+        sys.exit(exit_code)

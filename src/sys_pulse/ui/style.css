@@ -1,0 +1,98 @@
+/* SysPulse — GTK4 / Libadwaita custom styles (theme-aware dark & light) */
+
+.pulse-dot {
+    min-width: 9px;
+    min-height: 9px;
+    border-radius: 999px;
+    background-color: var(--success-color, #2ec27e);
+    transition: opacity 250ms ease;
+}
+
+.pulse-dot.dim {
+    opacity: 0.45;
+}
+
+.metric-card {
+    padding: 16px 18px;
+}
+
+.metric-value {
+    font-size: 24px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.metric-sub {
+    font-size: 12px;
+}
+
+.status-badge {
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    background-color: alpha(currentColor, 0.14);
+}
+
+.timestamp-pill {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    background-color: alpha(currentColor, 0.08);
+}
+
+.core-tile {
+    padding: 8px 10px;
+    border-radius: 8px;
+    background-color: alpha(currentColor, 0.045);
+}
+
+.sp-progress trough {
+    min-height: 8px;
+    border-radius: 999px;
+}
+
+.sp-progress.thin trough {
+    min-height: 5px;
+}
+
+.sp-progress progress {
+    border-radius: 999px;
+}
+
+.sp-progress.bar-ok progress {
+    background-color: var(--success-color, #2ec27e);
+}
+
+.sp-progress.bar-accent progress {
+    background-color: var(--accent-bg-color, #3584e4);
+}
+
+.sp-progress.bar-warn progress {
+    background-color: var(--warning-color, #e5a50a);
+}
+
+.sp-progress.bar-crit progress {
+    background-color: var(--error-color, #e01b24);
+}
+
+.sp-progress.bar-violet progress {
+    background-color: #9141ac;
+}
+
+.sp-progress.bar-orange progress {
+    background-color: #e66100;
+}
+
+.proc-header {
+    padding: 8px 14px;
+    font-size: 11px;
+    font-weight: 700;
+    opacity: 0.7;
+}
+
+.proc-row {
+    padding: 8px 14px;
+}

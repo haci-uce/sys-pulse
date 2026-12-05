@@ -97,6 +97,8 @@ class SystemSummary:
     windowing_system: str
     kernel: str
     uptime_text: str
+    total_processes: int = 0
+    processes: list[ProcessInfo] = field(default_factory=list)
     top_by_ram: list[ProcessInfo] = field(default_factory=list)
     top_by_cpu: list[ProcessInfo] = field(default_factory=list)
 
@@ -763,7 +765,7 @@ class SystemMonitor:
                 procs.append(
                     ProcessInfo(
                         pid=info["pid"],
-                        name=(info.get("name") or "?")[:26],
+                        name=info.get("name") or "?",
                         cpu_percent=cpu_pct,
                         ram_mb=ram_mb,
                         ram_percent=info.get("memory_percent") or 0.0,
@@ -772,8 +774,8 @@ class SystemMonitor:
             except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
                 continue
 
-        top_by_ram = sorted(procs, key=lambda p: p.ram_mb, reverse=True)[:5]
-        top_by_cpu = sorted(procs, key=lambda p: p.cpu_percent, reverse=True)[:5]
+        top_by_ram = sorted(procs, key=lambda p: p.ram_mb, reverse=True)[:30]
+        top_by_cpu = sorted(procs, key=lambda p: p.cpu_percent, reverse=True)[:30]
 
         return SystemSummary(
             device_name=self._device_name,
@@ -785,6 +787,8 @@ class SystemMonitor:
             windowing_system=self._windowing_system,
             kernel=self._kernel,
             uptime_text=format_duration(uptime_secs),
+            total_processes=len(procs),
+            processes=procs,
             top_by_ram=top_by_ram,
             top_by_cpu=top_by_cpu,
         )
