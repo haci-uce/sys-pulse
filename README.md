@@ -20,6 +20,8 @@ Five views organized in a responsive Libadwaita sidebar:
 ## Running
 
 ```bash
+git clone https://github.com/haci-uce/sys-pulse.git
+cd sys-pulse
 uv venv --system-site-packages --python /usr/bin/python3 --allow-existing
 uv sync
 uv run sys-pulse
