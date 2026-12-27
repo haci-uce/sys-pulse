@@ -140,7 +140,7 @@ def _get_cpu_model() -> str:
                 cleaned = " ".join(value.split())
                 if cleaned:
                     return cleaned
-    return platform.processor() or "Bilinmeyen CPU"
+    return platform.processor() or "Unknown CPU"
 
 
 def _get_os_name() -> str:
@@ -288,7 +288,7 @@ def _find_nvidia_pci_device() -> tuple[Path | None, str]:
             model = f"NVIDIA {resolved}" if resolved else f"NVIDIA GPU ({device_id})"
             return dev_dir, model
 
-    return None, "Harici NVIDIA GPU yok"
+    return None, "No discrete NVIDIA GPU"
 
 
 def _find_integrated_gpu() -> str:
@@ -565,7 +565,7 @@ class SystemMonitor:
             return BatteryInfo(
                 present=False,
                 percent=None,
-                status="Pil yok",
+                status="No battery",
                 ac_connected=ac_connected,
                 power_watts=None,
                 remaining_text="Desktop / AC Power",
