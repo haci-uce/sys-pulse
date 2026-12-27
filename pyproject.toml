@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Zero-background-footprint Ubuntu system status and hardware monitor"
 readme = "README.md"
 authors = [
-    { name = "ucehaci24-boop", email = "ucehaci24@gmail.com" }
+    { name = "Hacı Uce", email = "ucehaci24@gmail.com" }
 ]
 requires-python = ">=3.14"
 dependencies = [
