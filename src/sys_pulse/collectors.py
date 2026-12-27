@@ -71,7 +71,7 @@ class DiskNetInfo:
     gdrive_mounted: bool
     gdrive_detail: str
     net_interface: str
-    net_type: str  # Wi-Fi, Ethernet, Yok
+    net_type: str  # Wi-Fi, Ethernet, None
     local_ip: str
     down_bps: float
     up_bps: float
@@ -159,7 +159,7 @@ def _get_device_name() -> str:
             return name
     except OSError:
         pass
-    return platform.node() or "Bilinmiyor"
+    return platform.node() or "Unknown"
 
 
 def _get_hardware_model() -> str:
@@ -170,11 +170,11 @@ def _get_hardware_model() -> str:
         if product.lower().startswith(vendor.lower()):
             return product
         return f"{vendor} {product}"
-    return product or vendor or "Bilinmiyor"
+    return product or vendor or "Unknown"
 
 
 def _get_firmware_version() -> str:
-    return _read_text(Path("/sys/devices/virtual/dmi/id/bios_version")) or "Bilinmiyor"
+    return _read_text(Path("/sys/devices/virtual/dmi/id/bios_version")) or "Unknown"
 
 
 def _get_os_type() -> str:
@@ -183,7 +183,7 @@ def _get_os_type() -> str:
         return "64-bit"
     if bits == "32bit":
         return "32-bit"
-    return platform.machine() or "Bilinmiyor"
+    return platform.machine() or "Unknown"
 
 
 def _get_gnome_version() -> str:
@@ -203,7 +203,7 @@ def _get_gnome_version() -> str:
     except (FileNotFoundError, subprocess.SubprocessError, OSError):
         pass
     desktop = os.environ.get("XDG_CURRENT_DESKTOP", "").strip()
-    return desktop or "Bilinmiyor"
+    return desktop or "Unknown"
 
 
 def _get_windowing_system() -> str:
@@ -218,7 +218,7 @@ def _get_windowing_system() -> str:
         return "Wayland"
     if os.environ.get("DISPLAY"):
         return "X11"
-    return "Bilinmiyor"
+    return "Unknown"
 
 
 def _get_total_disk_capacity_gb() -> float | None:
@@ -274,7 +274,7 @@ def _find_nvidia_pci_device() -> tuple[Path | None, str]:
     """Locate discrete NVIDIA GPU in sysfs without waking it."""
     pci_root = Path("/sys/bus/pci/devices")
     if not pci_root.is_dir():
-        return None, "Bulunamadı"
+        return None, "Not Found"
 
     for dev_dir in sorted(pci_root.iterdir()):
         vendor = _read_text(dev_dir / "vendor")
@@ -295,7 +295,7 @@ def _find_integrated_gpu() -> str:
     """Locate integrated/non-NVIDIA GPU in sysfs without waking discrete GPUs."""
     pci_root = Path("/sys/bus/pci/devices")
     if not pci_root.is_dir():
-        return "Bulunamadı"
+        return "Not Found"
 
     vendor_names = {
         "0x8086": "Intel",
@@ -317,7 +317,7 @@ def _find_integrated_gpu() -> str:
                 return resolved
             return f"{prefix or vendor} GPU ({device_id})"
 
-    return "Bulunamadı"
+    return "Not Found"
 
 
 def _query_prime_select() -> str:
@@ -334,7 +334,7 @@ def _query_prime_select() -> str:
             return out
     except (FileNotFoundError, subprocess.SubprocessError, OSError):
         pass
-    return "Bilinmiyor"
+    return "Unknown"
 
 
 def _query_power_profile() -> str:
@@ -355,7 +355,7 @@ def _query_power_profile() -> str:
     acpi_profile = _read_text(Path("/sys/firmware/acpi/platform_profile"))
     if acpi_profile:
         return acpi_profile
-    return "Bilinmiyor"
+    return "Unknown"
 
 
 def _find_nvme_temp_file() -> Path | None:
@@ -431,10 +431,10 @@ def format_duration(seconds: float) -> str:
     hours, mins = divmod(rem_mins, 60)
     parts: list[str] = []
     if days > 0:
-        parts.append(f"{days} gün")
+        parts.append(f"{days}d")
     if hours > 0:
-        parts.append(f"{hours} sa")
-    parts.append(f"{mins} dk")
+        parts.append(f"{hours}h")
+    parts.append(f"{mins}m")
     return " ".join(parts)
 
 
@@ -568,7 +568,7 @@ class SystemMonitor:
                 status="Pil yok",
                 ac_connected=ac_connected,
                 power_watts=None,
-                remaining_text="Masaüstü / AC Güç",
+                remaining_text="Desktop / AC Power",
                 health_percent=None,
                 power_profile=power_profile,
             )
@@ -624,9 +624,9 @@ class SystemMonitor:
     ) -> str:
         low_status = status.lower()
         if low_status == "full":
-            return "Tam dolu"
+            return "Fully charged"
         if low_status == "not charging":
-            return "Prizde (Şarj olmuyor)"
+            return "Plugged in (Not charging)"
 
         secs_left: float | None = None
         if ps_bat is not None:
@@ -656,12 +656,12 @@ class SystemMonitor:
                         secs_left = ((charge_full - charge_now) / curr) * 3600.0
 
         if secs_left is not None:
-            suffix = "dolmaya kalan" if low_status == "charging" else "kalan"
+            suffix = "until full" if low_status == "charging" else "remaining"
             return f"{format_duration(secs_left)} ({suffix})"
 
         if ac_connected:
-            return "Prizde"
-        return "Hesaplanıyor..."
+            return "Plugged in"
+        return "Calculating..."
 
     def _check_gdrive_mount(self) -> tuple[bool, str]:
         mounts = _read_text(Path("/proc/mounts"))
@@ -674,7 +674,7 @@ class SystemMonitor:
                     target_unescaped = target.replace("\\040", " ")
                     if os.path.realpath(target_unescaped) == self._gdrive_path:
                         return True, f"{source} ({fstype})"
-        return False, "Bağlı değil"
+        return False, "Not mounted"
 
     def _collect_disk_net(self) -> DiskNetInfo:
         gb = 1024**3
@@ -693,7 +693,7 @@ class SystemMonitor:
         addrs = psutil.net_if_addrs()
         active_iface = ""
         active_ip = "—"
-        active_type = "Yok"
+        active_type = "None"
 
         candidates: list[tuple[int, str, str, str]] = []
         for iface, st in stats.items():
@@ -740,7 +740,7 @@ class SystemMonitor:
             nvme_temp_c=nvme_temp_c,
             gdrive_mounted=gdrive_mounted,
             gdrive_detail=gdrive_detail,
-            net_interface=active_iface or "Bağlantı yok",
+            net_interface=active_iface or "No connection",
             net_type=active_type,
             local_ip=active_ip,
             down_bps=down_bps,

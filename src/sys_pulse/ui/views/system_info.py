@@ -1,4 +1,4 @@
-"""System Info (Sistem Bilgisi) page — native GNOME Settings-style identity rows."""
+"""System Info page — native GNOME Settings-style identity rows."""
 
 from __future__ import annotations
 
@@ -24,59 +24,59 @@ class SystemInfoView(Gtk.Box):
         self.append(scrolled)
 
         # Device & Hardware Group
-        hw_group = Adw.PreferencesGroup(title="Cihaz ve Donanım")
+        hw_group = Adw.PreferencesGroup(title="Device &amp; Hardware")
 
-        self._copy_btn = Gtk.Button(label="Özeti Kopyala")
+        self._copy_btn = Gtk.Button(label="Copy Summary")
         self._copy_btn.set_icon_name("edit-copy-symbolic")
         self._copy_btn.add_css_class("flat")
         self._copy_btn.connect("clicked", self._on_copy_clicked)
         hw_group.set_header_suffix(self._copy_btn)
         content.append(hw_group)
 
-        self._device_row, self._device_val = make_value_row("Cihaz Adı", monospace=False)
+        self._device_row, self._device_val = make_value_row("Device Name", monospace=False)
         hw_group.add(self._device_row)
 
-        self._model_row, self._model_val = make_value_row("Donanım Modeli", monospace=False)
+        self._model_row, self._model_val = make_value_row("Hardware Model", monospace=False)
         hw_group.add(self._model_row)
 
-        self._fw_row, self._fw_val = make_value_row("Firmware / BIOS Sürümü", monospace=True)
+        self._fw_row, self._fw_val = make_value_row("Firmware / BIOS Version", monospace=True)
         hw_group.add(self._fw_row)
 
-        self._cpu_row, self._cpu_val = make_value_row("İşlemci", monospace=False)
+        self._cpu_row, self._cpu_val = make_value_row("Processor", monospace=False)
         hw_group.add(self._cpu_row)
 
-        self._ram_row, self._ram_val = make_value_row("Toplam Bellek", monospace=True)
+        self._ram_row, self._ram_val = make_value_row("Total Memory", monospace=True)
         hw_group.add(self._ram_row)
 
-        self._igpu_row, self._igpu_val = make_value_row("Dahili Grafik", monospace=False)
+        self._igpu_row, self._igpu_val = make_value_row("Integrated Graphics", monospace=False)
         hw_group.add(self._igpu_row)
 
-        self._dgpu_row, self._dgpu_val = make_value_row("Harici Grafik", monospace=False)
+        self._dgpu_row, self._dgpu_val = make_value_row("Discrete Graphics", monospace=False)
         hw_group.add(self._dgpu_row)
 
-        self._disk_row, self._disk_val = make_value_row("Disk Kapasitesi", monospace=True)
+        self._disk_row, self._disk_val = make_value_row("Disk Capacity", monospace=True)
         hw_group.add(self._disk_row)
 
         # OS & Software Group
-        os_group = Adw.PreferencesGroup(title="Yazılım ve İşletim Sistemi")
+        os_group = Adw.PreferencesGroup(title="Software &amp; Operating System")
         content.append(os_group)
 
-        self._os_row, self._os_val = make_value_row("İşletim Sistemi", monospace=False)
+        self._os_row, self._os_val = make_value_row("Operating System", monospace=False)
         os_group.add(self._os_row)
 
-        self._arch_row, self._arch_val = make_value_row("Sistem Mimarisi", monospace=True)
+        self._arch_row, self._arch_val = make_value_row("System Architecture", monospace=True)
         os_group.add(self._arch_row)
 
-        self._gnome_row, self._gnome_val = make_value_row("Masaüstü Ortamı", monospace=False)
+        self._gnome_row, self._gnome_val = make_value_row("Desktop Environment", monospace=False)
         os_group.add(self._gnome_row)
 
-        self._win_row, self._win_val = make_value_row("Pencere Sistemi", monospace=False)
+        self._win_row, self._win_val = make_value_row("Windowing System", monospace=False)
         os_group.add(self._win_row)
 
-        self._kernel_row, self._kernel_val = make_value_row("Kernel Sürümü", monospace=True)
+        self._kernel_row, self._kernel_val = make_value_row("Kernel Version", monospace=True)
         os_group.add(self._kernel_row)
 
-        self._uptime_row, self._uptime_val = make_value_row("Çalışma Süresi", monospace=False)
+        self._uptime_row, self._uptime_val = make_value_row("Uptime", monospace=False)
         os_group.add(self._uptime_row)
 
     def update(self, snap: SystemSnapshot) -> None:
@@ -108,28 +108,28 @@ class SystemInfoView(Gtk.Box):
         snap = self._last_snapshot
         s = snap.summary
         lines = [
-            f"Cihaz Adı: {s.device_name}",
-            f"Donanım Modeli: {s.hardware_model}",
+            f"Device Name: {s.device_name}",
+            f"Hardware Model: {s.hardware_model}",
             f"Firmware: {s.firmware_version}",
-            f"İşlemci: {snap.cpu.model}",
-            f"Bellek: {snap.memory.ram_total_gb:.2f} GB",
-            f"Dahili GPU: {snap.gpu.integrated_model}",
-            f"Harici GPU: {snap.gpu.model} ({snap.gpu.runtime_status})",
-            f"İşletim Sistemi: {s.os_name} ({s.os_type})",
-            f"Masaüstü: {s.gnome_version} • {s.windowing_system}",
+            f"Processor: {snap.cpu.model}",
+            f"Memory: {snap.memory.ram_total_gb:.2f} GB",
+            f"Integrated GPU: {snap.gpu.integrated_model}",
+            f"Discrete GPU: {snap.gpu.model} ({snap.gpu.runtime_status})",
+            f"Operating System: {s.os_name} ({s.os_type})",
+            f"Desktop: {s.gnome_version} • {s.windowing_system}",
             f"Kernel: {s.kernel}",
-            f"Çalışma Süresi: {s.uptime_text}",
+            f"Uptime: {s.uptime_text}",
         ]
         display = Gdk.Display.get_default()
         if display is not None:
             display.get_clipboard().set("\n".join(lines))
 
-        self._copy_btn.set_label("Kopyalandı")
+        self._copy_btn.set_label("Copied")
         if self._copy_reset_id is not None:
             GLib.source_remove(self._copy_reset_id)
         self._copy_reset_id = GLib.timeout_add(1800, self._reset_copy_label)
 
     def _reset_copy_label(self) -> bool:
-        self._copy_btn.set_label("Özeti Kopyala")
+        self._copy_btn.set_label("Copy Summary")
         self._copy_reset_id = None
         return False

@@ -21,11 +21,11 @@ APP_ID = "com.haci.SysPulse"
 REFRESH_INTERVAL_MS = 2000
 
 _NAV_ITEMS: tuple[tuple[str, str, str], ...] = (
-    ("overview", "Genel Bakış", "view-grid-symbolic"),
-    ("hardware", "Donanım & GPU", "computer-symbolic"),
-    ("network", "Ağ & Bağlantılar", "network-wireless-symbolic"),
-    ("processes", "İşlemler", "view-list-symbolic"),
-    ("system_info", "Sistem Bilgisi", "dialog-information-symbolic"),
+    ("overview", "Overview", "view-grid-symbolic"),
+    ("hardware", "Hardware & GPU", "computer-symbolic"),
+    ("network", "Network & Connections", "network-wireless-symbolic"),
+    ("processes", "Processes", "view-list-symbolic"),
+    ("system_info", "System Info", "dialog-information-symbolic"),
 )
 
 
@@ -115,17 +115,17 @@ class SysPulseWindow(Adw.ApplicationWindow):
         content_toolbar = Adw.ToolbarView()
         content_header = Adw.HeaderBar()
 
-        self._content_title = Adw.WindowTitle(title="Genel Bakış", subtitle="Zero-Footprint Sistem Monitörü")
+        self._content_title = Adw.WindowTitle(title="Overview", subtitle="Zero-Footprint System Monitor")
         content_header.set_title_widget(self._content_title)
 
-        self._updated_lbl = Gtk.Label(label="Güncelleniyor...")
+        self._updated_lbl = Gtk.Label(label="Updating...")
         self._updated_lbl.add_css_class("timestamp-pill")
         self._updated_lbl.add_css_class("dim-label")
         self._updated_lbl.add_css_class("monospace")
         content_header.pack_end(self._updated_lbl)
 
         refresh_btn = Gtk.Button(icon_name="view-refresh-symbolic")
-        refresh_btn.set_tooltip_text("Şimdi Yenile (F5)")
+        refresh_btn.set_tooltip_text("Refresh Now (F5)")
         refresh_btn.connect("clicked", lambda _b: self.manual_refresh())
         content_header.pack_end(refresh_btn)
 
@@ -146,7 +146,7 @@ class SysPulseWindow(Adw.ApplicationWindow):
             self._stack.add_named(view, page_id)
 
         content_toolbar.set_content(self._stack)
-        self._content_page = Adw.NavigationPage.new(content_toolbar, "Genel Bakış")
+        self._content_page = Adw.NavigationPage.new(content_toolbar, "Overview")
         self._split_view.set_content(self._content_page)
 
         self.set_content(self._split_view)

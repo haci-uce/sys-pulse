@@ -1,4 +1,4 @@
-"""Processes (İşlemler) page — spacious, searchable, sortable process table."""
+"""Processes page — spacious, searchable, sortable process table."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ class ProcessesView(Gtk.Box):
         toolbar.set_margin_end(20)
 
         self._search = Gtk.SearchEntry()
-        self._search.set_placeholder_text("İşlem adı veya PID ara...")
+        self._search.set_placeholder_text("Search process name or PID...")
         self._search.set_hexpand(True)
         self._search.connect("search-changed", self._on_search_changed)
         toolbar.append(self._search)
@@ -40,18 +40,18 @@ class ProcessesView(Gtk.Box):
         sort_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
         sort_box.add_css_class("linked")
 
-        self._btn_ram = Gtk.ToggleButton(label="RAM'e Göre")
+        self._btn_ram = Gtk.ToggleButton(label="By RAM")
         self._btn_ram.set_active(True)
         self._btn_ram.connect("toggled", self._on_ram_toggled)
         sort_box.append(self._btn_ram)
 
-        self._btn_cpu = Gtk.ToggleButton(label="CPU'ya Göre")
+        self._btn_cpu = Gtk.ToggleButton(label="By CPU")
         self._btn_cpu.set_group(self._btn_ram)
         self._btn_cpu.connect("toggled", self._on_cpu_toggled)
         sort_box.append(self._btn_cpu)
         toolbar.append(sort_box)
 
-        self._count_badge = make_badge("0 işlem", "dim-label")
+        self._count_badge = make_badge("0 processes", "dim-label")
         toolbar.append(self._count_badge)
 
         clamp_top.set_child(toolbar)
@@ -73,10 +73,10 @@ class ProcessesView(Gtk.Box):
         hdr = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
         hdr.add_css_class("proc-header")
         hdr.append(self._make_col_label("PID", width_chars=8, xalign=0, mono=True))
-        name_h = self._make_col_label("İŞLEM ADI", width_chars=20, xalign=0, mono=False)
+        name_h = self._make_col_label("PROCESS NAME", width_chars=20, xalign=0, mono=False)
         name_h.set_hexpand(True)
         hdr.append(name_h)
-        hdr.append(self._make_col_label("BELLEK (RAM)", width_chars=18, xalign=1, mono=True))
+        hdr.append(self._make_col_label("MEMORY (RAM)", width_chars=18, xalign=1, mono=True))
         hdr.append(self._make_col_label("CPU %", width_chars=9, xalign=1, mono=True))
         list_wrap.append(hdr)
 
@@ -115,7 +115,7 @@ class ProcessesView(Gtk.Box):
             self._listbox.append(row)
             self._rows.append((row, pid_l, name_l, ram_l, cpu_l))
 
-        self._empty_label = Gtk.Label(label="Eşleşen işlem bulunamadı.")
+        self._empty_label = Gtk.Label(label="No matching processes found.")
         self._empty_label.add_css_class("dim-label")
         self._empty_label.set_margin_top(24)
         self._empty_label.set_visible(False)
@@ -173,9 +173,9 @@ class ProcessesView(Gtk.Box):
         visible = filtered[:MAX_VISIBLE_ROWS]
         total = snap.summary.total_processes
         if self._query:
-            self._count_badge.set_label(f"{len(filtered)} / {total} işlem")
+            self._count_badge.set_label(f"{len(filtered)} / {total} processes")
         else:
-            self._count_badge.set_label(f"{total} işlem")
+            self._count_badge.set_label(f"{total} processes")
 
         self._empty_label.set_visible(len(visible) == 0)
         self._listbox.set_visible(len(visible) > 0)

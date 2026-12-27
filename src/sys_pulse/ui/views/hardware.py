@@ -1,4 +1,4 @@
-"""Hardware & GPU (Donanım & GPU) page — per-core CPU, memory, GPUs, disk, and power."""
+"""Hardware & GPU page — per-core CPU, memory, GPUs, disk, and power."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ class HardwareView(Gtk.Box):
         self.append(scrolled)
 
         # --- CPU Section ---
-        cpu_group = Adw.PreferencesGroup(title="İşlemci (CPU)")
+        cpu_group = Adw.PreferencesGroup(title="Processor (CPU)")
         content.append(cpu_group)
 
         cpu_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
@@ -51,12 +51,12 @@ class HardwareView(Gtk.Box):
         cpu_card.append(cpu_top)
 
         cpu_meta = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-        self._cpu_freq_lbl = Gtk.Label(label="Frekans: —", xalign=0)
+        self._cpu_freq_lbl = Gtk.Label(label="Frequency: —", xalign=0)
         self._cpu_freq_lbl.add_css_class("dim-label")
         self._cpu_freq_lbl.add_css_class("monospace")
         cpu_meta.append(self._cpu_freq_lbl)
 
-        self._cpu_temp_badge = make_badge("Sıcaklık: —")
+        self._cpu_temp_badge = make_badge("Temp: —")
         cpu_meta.append(self._cpu_temp_badge)
         cpu_card.append(cpu_meta)
 
@@ -68,7 +68,7 @@ class HardwareView(Gtk.Box):
         cpu_group.add(cpu_card)
 
         # --- Memory Section ---
-        mem_group = Adw.PreferencesGroup(title="Bellek (RAM &amp; Swap)")
+        mem_group = Adw.PreferencesGroup(title="Memory (RAM &amp; Swap)")
         content.append(mem_group)
 
         mem_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
@@ -109,34 +109,34 @@ class HardwareView(Gtk.Box):
 
         # --- GPU Section ---
         gpu_group = Adw.PreferencesGroup(
-            title="GPU (Hibrit Grafik)",
-            description="Durum sysfs runtime_status üzerinden okunur; nvidia-smi çağrılmaz ve harici GPU uyanmaz.",
+            title="GPU (Hybrid Graphics)",
+            description="State is read via sysfs runtime_status; nvidia-smi is never invoked and the dGPU stays asleep.",
         )
         content.append(gpu_group)
 
-        self._dgpu_row = Adw.ActionRow(title="Harici NVIDIA GPU", subtitle="—", use_markup=False)
+        self._dgpu_row = Adw.ActionRow(title="Discrete NVIDIA GPU", subtitle="—", use_markup=False)
         self._dgpu_badge = make_badge("—")
         self._dgpu_row.add_suffix(self._dgpu_badge)
         gpu_group.add(self._dgpu_row)
 
-        self._prime_row, self._prime_val = make_value_row("prime-select Modu", value="—")
+        self._prime_row, self._prime_val = make_value_row("prime-select Mode", value="—")
         gpu_group.add(self._prime_row)
 
-        self._pci_row, self._pci_val = make_value_row("PCI Adresi", value="—")
+        self._pci_row, self._pci_val = make_value_row("PCI Address", value="—")
         gpu_group.add(self._pci_row)
 
-        self._igpu_row, self._igpu_val = make_value_row("Dahili GPU", value="—", monospace=False)
+        self._igpu_row, self._igpu_val = make_value_row("Integrated GPU", value="—", monospace=False)
         gpu_group.add(self._igpu_row)
 
         # --- Storage & NVMe Section ---
-        disk_group = Adw.PreferencesGroup(title="Depolama &amp; NVMe")
+        disk_group = Adw.PreferencesGroup(title="Storage &amp; NVMe")
         content.append(disk_group)
 
         disk_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         disk_card.add_css_class("card")
         disk_card.add_css_class("metric-card")
         disk_hdr = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        d_title = Gtk.Label(label="Kök Dizin (/)", xalign=0)
+        d_title = Gtk.Label(label="Root Partition (/)", xalign=0)
         d_title.add_css_class("heading")
         d_title.set_hexpand(True)
         disk_hdr.append(d_title)
@@ -149,23 +149,23 @@ class HardwareView(Gtk.Box):
         disk_card.append(self._disk_bar)
         disk_group.add(disk_card)
 
-        self._phys_disk_row, self._phys_disk_val = make_value_row("Toplam Fiziksel Disk Kapasitesi", value="—")
+        self._phys_disk_row, self._phys_disk_val = make_value_row("Total Physical Disk Capacity", value="—")
         disk_group.add(self._phys_disk_row)
 
-        self._nvme_row = Adw.ActionRow(title="NVMe SSD Sıcaklığı", subtitle="hwmon sensörü")
+        self._nvme_row = Adw.ActionRow(title="NVMe SSD Temperature", subtitle="hwmon sensor")
         self._nvme_badge = make_badge("—")
         self._nvme_row.add_suffix(self._nvme_badge)
         disk_group.add(self._nvme_row)
 
         # --- Battery & Power Section ---
-        bat_group = Adw.PreferencesGroup(title="Pil ve Güç Yönetimi")
+        bat_group = Adw.PreferencesGroup(title="Battery &amp; Power Management")
         content.append(bat_group)
 
         bat_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         bat_card.add_css_class("card")
         bat_card.add_css_class("metric-card")
         bat_hdr = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        b_title = Gtk.Label(label="Pil Doluluğu", xalign=0)
+        b_title = Gtk.Label(label="Battery Charge", xalign=0)
         b_title.add_css_class("heading")
         b_title.set_hexpand(True)
         bat_hdr.append(b_title)
@@ -176,15 +176,15 @@ class HardwareView(Gtk.Box):
         bat_card.append(self._bat_bar)
         bat_group.add(bat_card)
 
-        self._ac_row, self._ac_val = make_value_row("Güç Adaptörü", value="—", monospace=False)
+        self._ac_row, self._ac_val = make_value_row("Power Adapter", value="—", monospace=False)
         bat_group.add(self._ac_row)
-        self._watt_row, self._watt_val = make_value_row("Anlık Güç Tüketimi", value="—")
+        self._watt_row, self._watt_val = make_value_row("Live Power Draw", value="—")
         bat_group.add(self._watt_row)
-        self._rem_row, self._rem_val = make_value_row("Kalan Süre / Durum", value="—", monospace=False)
+        self._rem_row, self._rem_val = make_value_row("Remaining Time / Status", value="—", monospace=False)
         bat_group.add(self._rem_row)
-        self._health_row, self._health_val = make_value_row("Pil Sağlığı", value="—")
+        self._health_row, self._health_val = make_value_row("Battery Health", value="—")
         bat_group.add(self._health_row)
-        self._profile_row, self._profile_val = make_value_row("Aktif Güç Profili", value="—")
+        self._profile_row, self._profile_val = make_value_row("Active Power Profile", value="—")
         bat_group.add(self._profile_row)
 
     def _ensure_core_widgets(self, count: int) -> None:
@@ -235,15 +235,15 @@ class HardwareView(Gtk.Box):
         )
         if cpu.freq_mhz is not None:
             max_str = f" / {cpu.freq_max_mhz:.0f}" if cpu.freq_max_mhz else ""
-            self._cpu_freq_lbl.set_label(f"Frekans: {cpu.freq_mhz:.0f}{max_str} MHz")
+            self._cpu_freq_lbl.set_label(f"Frequency: {cpu.freq_mhz:.0f}{max_str} MHz")
         else:
-            self._cpu_freq_lbl.set_label("Frekans: —")
+            self._cpu_freq_lbl.set_label("Frequency: —")
 
         if cpu.package_temp_c is not None:
-            self._cpu_temp_badge.set_label(f"Paket: {cpu.package_temp_c:.1f} °C")
+            self._cpu_temp_badge.set_label(f"Package: {cpu.package_temp_c:.1f} °C")
             set_tone(self._cpu_temp_badge, temp_tone(cpu.package_temp_c))
         else:
-            self._cpu_temp_badge.set_label("Paket: —")
+            self._cpu_temp_badge.set_label("Package: —")
             set_tone(self._cpu_temp_badge, "dim-label")
 
         self._ensure_core_widgets(len(cpu.per_core_percent))
@@ -271,13 +271,13 @@ class HardwareView(Gtk.Box):
         self._dgpu_row.set_subtitle(gpu.model)
         status_low = gpu.runtime_status.lower()
         if not gpu.found:
-            self._dgpu_badge.set_label("Bulunamadı")
+            self._dgpu_badge.set_label("Not Found")
             set_tone(self._dgpu_badge, "dim-label")
         elif status_low == "suspended":
-            self._dgpu_badge.set_label("● Uykuda (Suspended)")
+            self._dgpu_badge.set_label("● Suspended")
             set_tone(self._dgpu_badge, "success")
         elif status_low == "active":
-            self._dgpu_badge.set_label("● Aktif (Active)")
+            self._dgpu_badge.set_label("● Active")
             set_tone(self._dgpu_badge, "warning")
         else:
             self._dgpu_badge.set_label(gpu.runtime_status.upper())
@@ -319,19 +319,19 @@ class HardwareView(Gtk.Box):
             set_bar_level(self._bat_bar, 100.0, "bar-accent")
 
         if bat.ac_connected is True:
-            self._ac_val.set_label("Takılı (AC)")
+            self._ac_val.set_label("Plugged In (AC)")
             set_tone(self._ac_val, "success")
         elif bat.ac_connected is False:
-            self._ac_val.set_label("Pilde")
+            self._ac_val.set_label("On Battery")
             set_tone(self._ac_val, "warning")
         else:
-            self._ac_val.set_label("Bilinmiyor")
+            self._ac_val.set_label("Unknown")
             set_tone(self._ac_val, "dim-label")
 
         self._watt_val.set_label(f"{bat.power_watts:.1f} W" if bat.power_watts is not None else "—")
         self._rem_val.set_label(bat.remaining_text)
         if bat.health_percent is not None:
-            self._health_val.set_label(f"%{bat.health_percent:.1f}")
+            self._health_val.set_label(f"{bat.health_percent:.1f}%")
             set_tone(self._health_val, battery_tone(bat.health_percent))
         else:
             self._health_val.set_label("—")

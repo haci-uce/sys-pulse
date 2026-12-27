@@ -1,4 +1,4 @@
-"""Overview (Genel Bakış) page — concise, breathable summary cards."""
+"""Overview page — concise, breathable summary cards."""
 
 from __future__ import annotations
 
@@ -37,38 +37,38 @@ class OverviewView(Gtk.Box):
         grid.set_column_homogeneous(True)
         content.append(grid)
 
-        self._cpu_card = SummaryMetricCard("CPU Kullanımı", "computer-symbolic", with_bar=True)
+        self._cpu_card = SummaryMetricCard("CPU Usage", "computer-symbolic", with_bar=True)
         grid.attach(self._cpu_card, 0, 0, 1, 1)
 
-        self._ram_card = SummaryMetricCard("Bellek (RAM)", "drive-harddisk-symbolic", with_bar=True)
+        self._ram_card = SummaryMetricCard("Memory (RAM)", "drive-harddisk-symbolic", with_bar=True)
         grid.attach(self._ram_card, 1, 0, 1, 1)
 
-        self._bat_card = SummaryMetricCard("Pil ve Güç", "battery-good-symbolic", with_bar=True)
+        self._bat_card = SummaryMetricCard("Battery & Power", "battery-good-symbolic", with_bar=True)
         grid.attach(self._bat_card, 0, 1, 1, 1)
 
-        self._temp_card = SummaryMetricCard("Sıcaklıklar", "weather-clear-symbolic", with_bar=False)
+        self._temp_card = SummaryMetricCard("Temperatures", "weather-clear-symbolic", with_bar=False)
         grid.attach(self._temp_card, 1, 1, 1, 1)
 
         # Quick Status Group (GPU, Disk, Network, Uptime)
         status_group = Adw.PreferencesGroup(
-            title="Hızlı Durum",
-            description="Sistemin anlık özet bileşenleri",
+            title="Quick Status",
+            description="Live summary of key system components",
         )
         content.append(status_group)
 
-        self._gpu_row = Adw.ActionRow(title="Harici NVIDIA GPU", subtitle="sysfs runtime_status", use_markup=False)
+        self._gpu_row = Adw.ActionRow(title="Discrete NVIDIA GPU", subtitle="sysfs runtime_status", use_markup=False)
         self._gpu_badge = make_badge("—")
         self._gpu_row.add_suffix(self._gpu_badge)
         status_group.add(self._gpu_row)
 
-        self._disk_row, self._disk_val = make_value_row("Kök Dizin (/)", value="—")
+        self._disk_row, self._disk_val = make_value_row("Root Partition (/)", value="—")
         status_group.add(self._disk_row)
 
-        self._net_row, self._net_val = make_value_row("Ağ Trafiği", value="—")
+        self._net_row, self._net_val = make_value_row("Network Traffic", value="—")
         self._net_row.set_use_markup(False)
         status_group.add(self._net_row)
 
-        self._uptime_row, self._uptime_val = make_value_row("Çalışma Süresi", value="—")
+        self._uptime_row, self._uptime_val = make_value_row("Uptime", value="—")
         self._uptime_row.set_use_markup(False)
         status_group.add(self._uptime_row)
 
@@ -81,7 +81,7 @@ class OverviewView(Gtk.Box):
             set_bar_level(self._cpu_card.bar, cpu.overall_percent, usage_bar_class(cpu.overall_percent))
         freq_txt = f"{cpu.freq_mhz:.0f} MHz" if cpu.freq_mhz is not None else "—"
         core_count = len(cpu.per_core_percent)
-        self._cpu_card.detail_label.set_label(f"{core_count} çekirdek • {freq_txt}")
+        self._cpu_card.detail_label.set_label(f"{core_count} cores • {freq_txt}")
         if cpu.package_temp_c is not None:
             self._cpu_card.set_badge(f"{cpu.package_temp_c:.0f} °C", temp_tone(cpu.package_temp_c))
         else:
@@ -98,7 +98,7 @@ class OverviewView(Gtk.Box):
                 usage_bar_class(mem.ram_percent, default="bar-violet"),
             )
         self._ram_card.detail_label.set_label(
-            f"{mem.ram_used_gb:.2f} / {mem.ram_total_gb:.2f} GB • Swap %{mem.swap_percent:.0f}"
+            f"{mem.ram_used_gb:.2f} / {mem.ram_total_gb:.2f} GB • Swap {mem.swap_percent:.0f}%"
         )
 
         # Battery
@@ -112,11 +112,11 @@ class OverviewView(Gtk.Box):
             self._bat_card.detail_label.set_label(f"{watt_txt} • {bat.remaining_text}")
             self._bat_card.set_badge(bat.power_profile, "accent")
         else:
-            self._bat_card.value_label.set_label("AC Güç")
+            self._bat_card.value_label.set_label("AC Power")
             set_tone(self._bat_card.value_label, "accent")
             if self._bat_card.bar is not None:
                 set_bar_level(self._bat_card.bar, 100.0, "bar-accent")
-            self._bat_card.detail_label.set_label(f"Masaüstü / AC • {bat.power_profile}")
+            self._bat_card.detail_label.set_label(f"Desktop / AC • {bat.power_profile}")
             self._bat_card.set_badge("AC", "accent")
 
         # Temperatures
@@ -141,13 +141,13 @@ class OverviewView(Gtk.Box):
         self._gpu_row.set_subtitle(f"{gpu.model} • prime-select: {gpu.prime_mode}")
         status_low = gpu.runtime_status.lower()
         if not gpu.found:
-            self._gpu_badge.set_label("Bulunamadı")
+            self._gpu_badge.set_label("Not Found")
             set_tone(self._gpu_badge, "dim-label")
         elif status_low == "suspended":
-            self._gpu_badge.set_label("● Uykuda (Suspended)")
+            self._gpu_badge.set_label("● Suspended")
             set_tone(self._gpu_badge, "success")
         elif status_low == "active":
-            self._gpu_badge.set_label("● Aktif (Active)")
+            self._gpu_badge.set_label("● Active")
             set_tone(self._gpu_badge, "warning")
         else:
             self._gpu_badge.set_label(gpu.runtime_status.upper())
@@ -159,8 +159,8 @@ class OverviewView(Gtk.Box):
         )
         self._net_row.set_subtitle(
             f"{dn.net_type} ({dn.net_interface}) • {dn.local_ip}"
-            if dn.net_type != "Yok"
-            else "Aktif ağ bağlantısı yok"
+            if dn.net_type != "None"
+            else "No active network connection"
         )
         self._net_val.set_label(f"↓ {format_speed(dn.down_bps)}   ↑ {format_speed(dn.up_bps)}")
 

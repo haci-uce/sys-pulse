@@ -1,4 +1,4 @@
-"""Network & Connections (Ağ & Bağlantılar) page."""
+"""Network & Connections page."""
 
 from __future__ import annotations
 
@@ -31,33 +31,33 @@ class NetworkView(Gtk.Box):
         speed_grid.set_column_homogeneous(True)
         content.append(speed_grid)
 
-        self._down_card = SummaryMetricCard("↓ İndirme Hızı", "network-receive-symbolic", with_bar=False)
+        self._down_card = SummaryMetricCard("↓ Download Speed", "network-receive-symbolic", with_bar=False)
         set_tone(self._down_card.value_label, "success")
         speed_grid.attach(self._down_card, 0, 0, 1, 1)
 
-        self._up_card = SummaryMetricCard("↑ Yükleme Hızı", "network-transmit-symbolic", with_bar=False)
+        self._up_card = SummaryMetricCard("↑ Upload Speed", "network-transmit-symbolic", with_bar=False)
         set_tone(self._up_card.value_label, "accent")
         speed_grid.attach(self._up_card, 1, 0, 1, 1)
 
         # Active Interface Details
-        net_group = Adw.PreferencesGroup(title="Aktif Ağ Arayüzü")
+        net_group = Adw.PreferencesGroup(title="Active Network Interface")
         content.append(net_group)
 
-        self._type_row = Adw.ActionRow(title="Bağlantı Türü")
+        self._type_row = Adw.ActionRow(title="Connection Type")
         self._type_badge = make_badge("—")
         self._type_row.add_suffix(self._type_badge)
         net_group.add(self._type_row)
 
-        self._iface_row, self._iface_val = make_value_row("Arayüz Adı", value="—")
+        self._iface_row, self._iface_val = make_value_row("Interface Name", value="—")
         net_group.add(self._iface_row)
 
-        self._ip_row, self._ip_val = make_value_row("Yerel IPv4 Adresi", value="—")
+        self._ip_row, self._ip_val = make_value_row("Local IPv4 Address", value="—")
         net_group.add(self._ip_row)
 
         # Cloud / Mount Status
         mount_group = Adw.PreferencesGroup(
-            title="Bulut ve Bağlı Sürücüler",
-            description="/proc/mounts üzerinden anlık kontrol",
+            title="Cloud &amp; Mounted Drives",
+            description="Live check via /proc/mounts",
         )
         content.append(mount_group)
 
@@ -65,11 +65,11 @@ class NetworkView(Gtk.Box):
             title="Google Drive",
             subtitle="~/GoogleDrive",
         )
-        self._gdrive_badge = make_badge("Kontrol ediliyor...")
+        self._gdrive_badge = make_badge("Checking...")
         self._gdrive_row.add_suffix(self._gdrive_badge)
         mount_group.add(self._gdrive_row)
 
-        self._gdrive_src_row, self._gdrive_src_val = make_value_row("Bağlantı Kaynağı", value="—")
+        self._gdrive_src_row, self._gdrive_src_val = make_value_row("Mount Source", value="—")
         mount_group.add(self._gdrive_src_row)
 
     def update(self, snap: SystemSnapshot) -> None:
@@ -77,20 +77,20 @@ class NetworkView(Gtk.Box):
         self._down_card.value_label.set_label(format_speed(dn.down_bps))
         self._up_card.value_label.set_label(format_speed(dn.up_bps))
 
-        iface_hint = f"{dn.net_type} • {dn.net_interface}" if dn.net_type != "Yok" else "Bağlantı yok"
+        iface_hint = f"{dn.net_type} • {dn.net_interface}" if dn.net_type != "None" else "No connection"
         self._down_card.detail_label.set_label(iface_hint)
-        self._up_card.detail_label.set_label(f"Yerel IP: {dn.local_ip}")
+        self._up_card.detail_label.set_label(f"Local IP: {dn.local_ip}")
 
         self._type_badge.set_label(dn.net_type)
-        set_tone(self._type_badge, "success" if dn.net_type != "Yok" else "error")
+        set_tone(self._type_badge, "success" if dn.net_type != "None" else "error")
         self._iface_val.set_label(dn.net_interface)
         self._ip_val.set_label(dn.local_ip)
 
         if dn.gdrive_mounted:
-            self._gdrive_badge.set_label("● Bağlı")
+            self._gdrive_badge.set_label("● Mounted")
             set_tone(self._gdrive_badge, "success")
             self._gdrive_src_val.set_label(dn.gdrive_detail)
         else:
-            self._gdrive_badge.set_label("● Bağlı Değil")
+            self._gdrive_badge.set_label("● Not Mounted")
             set_tone(self._gdrive_badge, "error")
             self._gdrive_src_val.set_label("—")
